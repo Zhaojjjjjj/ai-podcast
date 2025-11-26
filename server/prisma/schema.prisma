@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Podcast {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  content     String   // Markdown content
+  summary     String   // AI Summary
+  audioUrl    String?  // Path to audio file
+  sourceUrl   String
+  duration    Int?     // In seconds
+  status      String   // PENDING, PROCESSING, COMPLETED, FAILED
+  createdAt   DateTime @default(now())
+  isFavorite  Boolean  @default(false)
+  
+  // Relations
+  history     PlayHistory[]
+}
+
+model Source {
+  id          String   @id @default(uuid())
+  name        String
+  url         String   @unique
+  type        String   // RSS, WEBSITE
+  isActive    Boolean  @default(true)
+  lastCrawled DateTime?
+  createdAt   DateTime @default(now())
+}
+
+model PlayHistory {
+  id          String   @id @default(uuid())
+  podcastId   String
+  podcast     Podcast  @relation(fields: [podcastId], references: [id])
+  progress    Int      // Seconds played
+  completed   Boolean  @default(false)
+  lastPlayed  DateTime @default(now())
+
+  @@unique([podcastId])
+}
+
+model Settings {
+  id              String @id @default("default")
+  
+  // AI Provider Settings
+  aiProvider      String @default("openai") // openai, gemini, ollama
+  
+  // OpenAI
+  openaiApiKey    String?
+  openaiBaseUrl   String @default("https://api.openai.com/v1")
+  openaiModel     String @default("gpt-4-turbo-preview")
+  
+  // Gemini
+  geminiApiKey    String?
+  geminiModel     String @default("gemini-pro")
+  
+  // Ollama (Local)
+  ollamaBaseUrl   String @default("http://localhost:11434")
+  ollamaModel     String @default("llama2")
+  
+  // TTS Settings
+  ttsProvider     String @default("openai") // openai, edge-tts, mock
+  voiceId         String @default("alloy")
+  
+  // General
+  playbackSpeed   Float  @default(1.0)
+  summaryLength   String @default("medium") // short, medium, long
+  summaryStyle    String @default("bullet") // bullet, detailed, simple, tech
+  autoCrawl       Boolean @default(false)
+  cronSchedule    String @default("0 */4 * * *") // Every 4 hours
+}

@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+    server:
+        build: ./server
+        ports:
+            - "3000:3000"
+        environment:
+            - DATABASE_URL=file:/app/data/prod.db
+            - NODE_ENV=production
+        volumes:
+            - ./data:/app/data
+            - ./public:/app/public
+
+    client:
+        build: ./client
+        ports:
+            - "80:80"
